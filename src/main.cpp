@@ -26,9 +26,7 @@ struct CounterState {
             auto& inp = macro[i]; if (!inp.down) continue;
             float minHazardDist = 999.0f;
             if (pl->m_objects) {
-                CCObject* obj = nullptr;
-                CCARRAY_FOREACH(pl->m_objects, obj) {
-                    auto gameObj = static_cast<GameObject*>(obj);
+                for (auto gameObj : CCArrayExt<GameObject*>(pl->m_objects)) {
                     if (gameObj && gameObj->m_objectType == GameObjectType::Hazard) {
                         float dx = std::abs(gameObj->getPositionX() - inp.playerX);
                         float dy = std::abs(gameObj->getPositionY() - inp.playerY);
