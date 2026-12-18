@@ -2,7 +2,6 @@
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/GJBaseGameLayer.hpp>
 #include <Geode/modify/PauseLayer.hpp>
-#include <Geode/ui/Popup.hpp>
 #include <array>
 #include <vector>
 #include <cmath>
@@ -80,13 +79,6 @@ class $modify(MyPlayLayer, PlayLayer) {
             m_fields->m_msLabel->setAnchorPoint({1.f, 1.f}); m_fields->m_msLabel->setPosition({winSize.width - 12.f, winSize.height - 26.f});
             m_fields->m_msLabel->setScale(scale * 1.05f); m_fields->m_msLabel->setColor({110,255,90}); m_fields->m_msLabel->setOpacity(opacity);
             this->addChild(m_fields->m_msLabel, 1000);
-            m_fields->m_hzLabel = CCLabelBMFont::create("-- Hz", "bigFont.fnt");
-            m_fields->m_hzLabel->setAnchorPoint({1.f, 1.f}); m_fields->m_hzLabel->setPosition({winSize.width - 12.f, winSize.height - 26.f - (32.f * scale)});
-            m_fields->m_hzLabel->setScale(scale * 0.8f); m_fields->m_hzLabel->setColor({235,235,235}); m_fields->m_hzLabel->setOpacity(opacity);
-            this->addChild(m_fields->m_hzLabel, 1000);
-        }
-        this->updateLabels(); return true;
-    }
     void resetLevel() { if (g_state.isRecording && !g_state.macro.empty()) g_state.analyzeMacro(this); PlayLayer::resetLevel(); g_state.resetAttempt(); this->updateLabels(); }
     void levelComplete() { if (g_state.isRecording && !g_state.macro.empty()) g_state.analyzeMacro(this); PlayLayer::levelComplete(); }
     void updateLabels() {
@@ -130,22 +122,29 @@ class $modify(MyGameLayer, GJBaseGameLayer) {
         if (g_state.isRecording) g_state.macro.push_back({g_state.currentTick, down, button, m_player1->getPositionX(), m_player1->getPositionY(), -1.0, false});
     }
 };
-class CounterPopup : public geode::Popup<> {
+class CounterPopup : public FLAlertLayer {
 protected:
     CCLabelBMFont* m_statusLabel = nullptr;
-    bool setup() override {
-        this->setTitle("FP Window Counter");
-        auto winSize = m_mainLayer->getContentSize();
+    bool init() {
+        if (!FLAlertLayer::init(150)) return false;
+        auto winSize = CCDirector::sharedDirector()->getWinSize();
+        auto bg = CCScale9Sprite::create("GJ_square01.png");
+        bg->setContentSize({270.f, 215.f}); bg->setPosition(winSize / 2.f);
+        m_mainLayer->addChild(bg);
+        auto title = CCLabelBMFont::create("FP Window Counter", "bigFont.fnt");
+        title->setPosition({winSize.width / 2.f, winSize.height / 2.f + 86.f}); title->setScale(0.55f); m_mainLayer->addChild(title);
         m_statusLabel = CCLabelBMFont::create("", "goldFont.fnt");
-        m_statusLabel->setPosition({winSize.width / 2.f, winSize.height - 52.f}); m_statusLabel->setScale(0.55f); m_mainLayer->addChild(m_statusLabel);
-        auto menu = CCMenu::create(); menu->setPosition({winSize.width / 2.f, winSize.height / 2.f - 12.f}); m_mainLayer->addChild(menu);
+        m_statusLabel->setPosition({winSize.width / 2.f, winSize.height / 2.f + 58.f}); m_statusLabel->setScale(0.55f); m_mainLayer->addChild(m_statusLabel);
+        auto menu = CCMenu::create(); menu->setPosition(winSize / 2.f); m_mainLayer->addChild(menu);
+        auto closeBtn = CCMenuItemSpriteExtra::create(CCSprite::createWithSpriteFrameName("GJ_closeBtn_001.png"), this, menu_selector(CounterPopup::onClose));
+        closeBtn->setPosition({-128.f, 100.f}); closeBtn->setScale(0.8f); menu->addChild(closeBtn);
         auto recBtn = CCMenuItemSpriteExtra::create(ButtonSprite::create("Record Macro", "goldFont.fnt", "GJ_button_01.png", 0.7f), this, menu_selector(CounterPopup::onRecord));
-        recBtn->setPosition({0.f, 38.f}); menu->addChild(recBtn);
+        recBtn->setPosition({0.f, 22.f}); menu->addChild(recBtn);
         auto calcBtn = CCMenuItemSpriteExtra::create(ButtonSprite::create("Calculate Frames", "goldFont.fnt", "GJ_button_02.png", 0.7f), this, menu_selector(CounterPopup::onCalculate));
-        calcBtn->setPosition({0.f, -5.f}); menu->addChild(calcBtn);
+        calcBtn->setPosition({0.f, -22.f}); menu->addChild(calcBtn);
         auto clrBtn = CCMenuItemSpriteExtra::create(ButtonSprite::create("Clear Macro", "goldFont.fnt", "GJ_button_06.png", 0.7f), this, menu_selector(CounterPopup::onClear));
-        clrBtn->setPosition({0.f, -48.f}); menu->addChild(clrBtn);
-        this->refreshStatus(); return true;
+        clrBtn->setPosition({0.f, -66.f}); menu->addChild(clrBtn);
+        this->refreshStatus(); this->setKeypadEnabled(true); return true;
     }
     void refreshStatus() {
         if (!m_statusLabel) return;
@@ -153,11 +152,13 @@ protected:
         else if (g_state.hasMacro) m_statusLabel->setString(fmt::format("Status: READY ({} clicks)", g_state.macro.size()).c_str());
         else m_statusLabel->setString("Status: NO MACRO");
     }
+    void onClose(CCObject*) { this->setKeypadEnabled(false); this->removeFromParentAndCleanup(true); }
+    void keyBackClicked() override { this->onClose(nullptr); }
     void onRecord(CCObject*) { g_state.clearMacro(); g_state.isRecording = true; this->refreshStatus(); if (auto pl = static_cast<MyPlayLayer*>(PlayLayer::get())) pl->updateLabels(); Notification::create("Recording started! Restart & play.", NotificationIcon::Success)->show(); }
     void onCalculate(CCObject*) { if (g_state.macro.empty()) { Notification::create("Record a macro first!", NotificationIcon::Error)->show(); return; } if (auto pl = static_cast<MyPlayLayer*>(PlayLayer::get())) { g_state.analyzeMacro(pl); pl->updateLabels(); this->refreshStatus(); Notification::create("Frames calculated!", NotificationIcon::Success)->show(); } }
     void onClear(CCObject*) { g_state.clearMacro(); this->refreshStatus(); if (auto pl = static_cast<MyPlayLayer*>(PlayLayer::get())) pl->updateLabels(); Notification::create("Macro cleared.", NotificationIcon::Info)->show(); }
 public:
-    static CounterPopup* create() { auto ret = new CounterPopup(); if (ret->initAnchored(270.f, 210.f)) { ret->autorelease(); return ret; } delete ret; return nullptr; }
+    static CounterPopup* create() { auto ret = new CounterPopup(); if (ret->init()) { ret->autorelease(); return ret; } delete ret; return nullptr; }
 };
 class $modify(MyPauseLayer, PauseLayer) {
     void customSetup() {
