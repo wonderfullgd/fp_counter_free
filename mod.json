@@ -1,0 +1,24 @@
+{
+"geode": "5.11.2",
+"gd": {
+"android": "2.2081",
+"win": "2.2081"
+},
+"version": "v1.0.0",
+"id": "wonderfullll.fp-window-counter",
+"name": "FP Window Counter",
+"developer": "Wonderfullll",
+"description": "Counts frame windows (10-17+ to 0-1) and shows required FPS.",
+"settings": {
+"enabled": {
+"type": "bool",
+"name": "Enable Overlay",
+"default": true
+},
+"show-req-fps": {
+"type": "bool",
+"name": "Show Required FPS",
+"default": true
+}
+}
+}
