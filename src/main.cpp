@@ -125,7 +125,6 @@ class $modify(MyGameLayer, GJBaseGameLayer) {
     }
 
     void update(float dt) {
-        // Отслеживаем саб-фрейм смещение внутри тика 240 TPS (для CBF 0-1)
         g_stats.subFrameOffset += dt * 240.0;
         GJBaseGameLayer::update(dt);
     }
@@ -135,7 +134,6 @@ class $modify(MyGameLayer, GJBaseGameLayer) {
 
         if (!isPlayer1 || button != 1) return;
 
-        // Учитываем только реальные взаимодействия (прыжок, орб, волна, корабль, НЛО, робот, паук, свинг)
         bool isValidAction = false;
         if (m_player1) {
             if (down) {
@@ -144,7 +142,6 @@ class $modify(MyGameLayer, GJBaseGameLayer) {
                                 m_player1->m_isSwing || m_player1->m_isSpider ||
                                 m_player1->m_ringJumpRelated;
             } else {
-                // Отпускание важно для волны и орбов-дэшей
                 isValidAction = m_player1->m_isDart || m_player1->m_isDashing;
             }
         }
@@ -155,7 +152,6 @@ class $modify(MyGameLayer, GJBaseGameLayer) {
 
             if (deltaTicks > 0 && deltaTicks <= 24) {
                 double exactWindow = static_cast<double>(deltaTicks);
-                // Если клик произошел с саб-фрейм смещением внутри одного тика
                 if (deltaTicks == 1 && g_stats.subFrameOffset > 0.0 && g_stats.subFrameOffset < 0.99) {
                     exactWindow = g_stats.subFrameOffset;
                 }
