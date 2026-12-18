@@ -118,10 +118,12 @@ class $modify(MyPlayLayer, PlayLayer) {
 };
 
 class $modify(MyGameLayer, GJBaseGameLayer) {
-    void processCommands(float dt) {
-        GJBaseGameLayer::processCommands(dt);
-        g_stats.currentTick++;
-        g_stats.subFrameOffset = 0.0;
+    void processCommands(float dt, bool isHalfTick, bool isLastTick) {
+        GJBaseGameLayer::processCommands(dt, isHalfTick, isLastTick);
+        if (!isHalfTick) {
+            g_stats.currentTick++;
+            g_stats.subFrameOffset = 0.0;
+        }
     }
 
     void update(float dt) {
