@@ -79,25 +79,28 @@ class $modify(MyPlayLayer, PlayLayer) {
             m_fields->m_msLabel->setAnchorPoint({1.f, 1.f}); m_fields->m_msLabel->setPosition({winSize.width - 12.f, winSize.height - 26.f});
             m_fields->m_msLabel->setScale(scale * 1.05f); m_fields->m_msLabel->setColor({110,255,90}); m_fields->m_msLabel->setOpacity(opacity);
             this->addChild(m_fields->m_msLabel, 1000);
+            m_fields->m_hzLabel = CCLabelBMFont::create("-- Hz", "bigFont.fnt");
+            m_fields->m_hzLabel->setAnchorPoint({1.f, 1.f}); m_fields->m_hzLabel->setPosition({winSize.width - 12.f, winSize.height - 26.f - (32.f * scale)});
+            m_fields->m_hzLabel->setScale(scale * 0.8f); m_fields->m_hzLabel->setColor({235,235,235}); m_fields->m_hzLabel->setOpacity(opacity);
+            this->addChild(m_fields->m_hzLabel, 1000);
+        }
+        this->updateLabels(); return true;
+    }
     void resetLevel() { if (g_state.isRecording && !g_state.macro.empty()) g_state.analyzeMacro(this); PlayLayer::resetLevel(); g_state.resetAttempt(); this->updateLabels(); }
     void levelComplete() { if (g_state.isRecording && !g_state.macro.empty()) g_state.analyzeMacro(this); PlayLayer::levelComplete(); }
     void updateLabels() {
         if (m_fields->m_recBadge) m_fields->m_recBadge->setVisible(g_state.isRecording);
         for (int i = 0; i < 7; i++) if (m_fields->m_valLabels[i]) m_fields->m_valLabels[i]->setString(std::to_string(g_state.counts[i]).c_str());
         if (!m_fields->m_msLabel || !m_fields->m_hzLabel) return;
-        if (g_state.lastWindowFrames < 0) {
-            m_fields->m_msLabel->setString("-- MS"); m_fields->m_msLabel->setColor({180,180,180});
-            m_fields->m_hzLabel->setString(g_state.hasMacro ? "Macro Ready" : "No Macro");
-        } else {
+        if (g_state.lastWindowFrames < 0) { m_fields->m_msLabel->setString("-- MS"); m_fields->m_msLabel->setColor({180,180,180}); m_fields->m_hzLabel->setString(g_state.hasMacro ? "Macro Ready" : "No Macro"); }
+        else {
             double ms = (g_state.lastWindowFrames / 240.0) * 1000.0;
             m_fields->m_msLabel->setString(fmt::format("{:.3f} MS", ms).c_str());
             if (g_state.lastWindowFrames < 1.0) { m_fields->m_msLabel->setColor({255,75,75}); m_fields->m_hzLabel->setString("CBF (>240 Hz)"); }
             else {
                 int reqHz = static_cast<int>(std::ceil(240.0 / g_state.lastWindowFrames));
                 m_fields->m_hzLabel->setString(fmt::format("{} Hz", reqHz).c_str());
-                if (reqHz >= 240) m_fields->m_msLabel->setColor({255,85,85});
-                else if (reqHz >= 120) m_fields->m_msLabel->setColor({255,210,75});
-                else m_fields->m_msLabel->setColor({110,255,90});
+                if (reqHz >= 240) m_fields->m_msLabel->setColor({255,85,85}); else if (reqHz >= 120) m_fields->m_msLabel->setColor({255,210,75}); else m_fields->m_msLabel->setColor({110,255,90});
             }
         }
     }
@@ -109,9 +112,7 @@ class $modify(MyGameLayer, GJBaseGameLayer) {
             g_state.currentTick++;
             if (g_state.hasMacro && !g_state.isRecording && m_player1) {
                 float px = m_player1->getPositionX(); bool updated = false;
-                for (auto& inp : g_state.macro) {
-                    if (!inp.triggered && inp.down && inp.calculatedWindow > 0 && px >= inp.playerX) { inp.triggered = true; g_state.recordWindow(inp.calculatedWindow); updated = true; }
-                }
+                for (auto& inp : g_state.macro) { if (!inp.triggered && inp.down && inp.calculatedWindow > 0 && px >= inp.playerX) { inp.triggered = true; g_state.recordWindow(inp.calculatedWindow); updated = true; } }
                 if (updated) if (auto pl = static_cast<MyPlayLayer*>(PlayLayer::get())) pl->updateLabels();
             }
         }
@@ -128,22 +129,14 @@ protected:
     bool init() {
         if (!FLAlertLayer::init(150)) return false;
         auto winSize = CCDirector::sharedDirector()->getWinSize();
-        auto bg = CCScale9Sprite::create("GJ_square01.png");
-        bg->setContentSize({270.f, 215.f}); bg->setPosition(winSize / 2.f);
-        m_mainLayer->addChild(bg);
-        auto title = CCLabelBMFont::create("FP Window Counter", "bigFont.fnt");
-        title->setPosition({winSize.width / 2.f, winSize.height / 2.f + 86.f}); title->setScale(0.55f); m_mainLayer->addChild(title);
-        m_statusLabel = CCLabelBMFont::create("", "goldFont.fnt");
-        m_statusLabel->setPosition({winSize.width / 2.f, winSize.height / 2.f + 58.f}); m_statusLabel->setScale(0.55f); m_mainLayer->addChild(m_statusLabel);
+        auto bg = CCScale9Sprite::create("GJ_square01.png"); bg->setContentSize({270.f, 215.f}); bg->setPosition(winSize / 2.f); m_mainLayer->addChild(bg);
+        auto title = CCLabelBMFont::create("FP Window Counter", "bigFont.fnt"); title->setPosition({winSize.width / 2.f, winSize.height / 2.f + 86.f}); title->setScale(0.55f); m_mainLayer->addChild(title);
+        m_statusLabel = CCLabelBMFont::create("", "goldFont.fnt"); m_statusLabel->setPosition({winSize.width / 2.f, winSize.height / 2.f + 58.f}); m_statusLabel->setScale(0.55f); m_mainLayer->addChild(m_statusLabel);
         auto menu = CCMenu::create(); menu->setPosition(winSize / 2.f); m_mainLayer->addChild(menu);
-        auto closeBtn = CCMenuItemSpriteExtra::create(CCSprite::createWithSpriteFrameName("GJ_closeBtn_001.png"), this, menu_selector(CounterPopup::onClose));
-        closeBtn->setPosition({-128.f, 100.f}); closeBtn->setScale(0.8f); menu->addChild(closeBtn);
-        auto recBtn = CCMenuItemSpriteExtra::create(ButtonSprite::create("Record Macro", "goldFont.fnt", "GJ_button_01.png", 0.7f), this, menu_selector(CounterPopup::onRecord));
-        recBtn->setPosition({0.f, 22.f}); menu->addChild(recBtn);
-        auto calcBtn = CCMenuItemSpriteExtra::create(ButtonSprite::create("Calculate Frames", "goldFont.fnt", "GJ_button_02.png", 0.7f), this, menu_selector(CounterPopup::onCalculate));
-        calcBtn->setPosition({0.f, -22.f}); menu->addChild(calcBtn);
-        auto clrBtn = CCMenuItemSpriteExtra::create(ButtonSprite::create("Clear Macro", "goldFont.fnt", "GJ_button_06.png", 0.7f), this, menu_selector(CounterPopup::onClear));
-        clrBtn->setPosition({0.f, -66.f}); menu->addChild(clrBtn);
+        auto closeBtn = CCMenuItemSpriteExtra::create(CCSprite::createWithSpriteFrameName("GJ_closeBtn_001.png"), this, menu_selector(CounterPopup::onClose)); closeBtn->setPosition({-128.f, 100.f}); closeBtn->setScale(0.8f); menu->addChild(closeBtn);
+        auto recBtn = CCMenuItemSpriteExtra::create(ButtonSprite::create("Record Macro", "goldFont.fnt", "GJ_button_01.png", 0.7f), this, menu_selector(CounterPopup::onRecord)); recBtn->setPosition({0.f, 22.f}); menu->addChild(recBtn);
+        auto calcBtn = CCMenuItemSpriteExtra::create(ButtonSprite::create("Calculate Frames", "goldFont.fnt", "GJ_button_02.png", 0.7f), this, menu_selector(CounterPopup::onCalculate)); calcBtn->setPosition({0.f, -22.f}); menu->addChild(calcBtn);
+        auto clrBtn = CCMenuItemSpriteExtra::create(ButtonSprite::create("Clear Macro", "goldFont.fnt", "GJ_button_06.png", 0.7f), this, menu_selector(CounterPopup::onClear)); clrBtn->setPosition({0.f, -66.f}); menu->addChild(clrBtn);
         this->refreshStatus(); this->setKeypadEnabled(true); return true;
     }
     void refreshStatus() {
@@ -165,8 +158,7 @@ class $modify(MyPauseLayer, PauseLayer) {
         PauseLayer::customSetup();
         auto menu = CCMenu::create(); menu->setPosition({0.f, 0.f}); this->addChild(menu, 100);
         auto spr = CCSprite::createWithSpriteFrameName("GJ_timeIcon_001.png"); spr->setScale(1.1f);
-        auto btn = CCMenuItemSpriteExtra::create(spr, this, menu_selector(MyPauseLayer::onOpenCounter));
-        btn->setPosition({35.f, 35.f}); menu->addChild(btn);
+        auto btn = CCMenuItemSpriteExtra::create(spr, this, menu_selector(MyPauseLayer::onOpenCounter)); btn->setPosition({35.f, 35.f}); menu->addChild(btn);
     }
     void onOpenCounter(CCObject*) { CounterPopup::create()->show(); }
 };
