@@ -126,7 +126,7 @@ class $modify(MyGameLayer, GJBaseGameLayer) {
 class CounterPopup : public FLAlertLayer {
 protected:
     CCLabelBMFont* m_statusLabel = nullptr;
-    bool init() {
+    bool init() override {
         if (!FLAlertLayer::init(150)) return false;
         auto winSize = CCDirector::sharedDirector()->getWinSize();
         auto bg = CCScale9Sprite::create("GJ_square01.png"); bg->setContentSize({270.f, 215.f}); bg->setPosition(winSize / 2.f); m_mainLayer->addChild(bg);
