@@ -161,7 +161,7 @@ class $modify(MyGameLayer, GJBaseGameLayer) {
                 }
 
                 g_stats.recordWindow(exactWindow);
-                if (auto pl = typeinfo_cast<MyPlayLayer*>(PlayLayer::get())) {
+                if (auto pl = static_cast<MyPlayLayer*>(PlayLayer::get())) {
                     pl->updateLabels();
                 }
             }
