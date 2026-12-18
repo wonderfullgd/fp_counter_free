@@ -3,6 +3,16 @@ on: [push, workflow_dispatch]
 
 jobs:
   build:
-    uses: geode-sdk/build-geode-mod/.github/workflows/build.yml@main
-    with:
-      platforms: [android64, win]
+    name: Build Android64
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the mod
+        id: build
+        uses: geode-sdk/build-geode-mod@main
+        with:
+          target: Android64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wonderfullll.fp-window-counter
+          path: ${{ steps.build.outputs.build-output }}
